@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Reward Selection — Tree DP Visualizer</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --green-text: #14532d;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --danger: #dc2626;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Top Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      margin: 0;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .presets-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-muted);
+      border-color: #cbd5e1;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    button.success {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+
+    button.danger-outline {
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    button.danger-outline:hover:not(:disabled) {
+      background: #fef2f2;
+    }
+
+    /* Main Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      padding: 18px 24px 28px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    textarea {
+      font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.2);
+      border-color: var(--primary);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Main Workspace */
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .kpi-value.green {
+      color: var(--green);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Tree Canvas */
+    .canvas-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .dot-selected { background: var(--green-soft); border: 2px solid var(--green); }
+    .dot-excluded { background: var(--surface-muted); border: 2px solid #94a3b8; }
+    .dot-active { background: var(--primary-soft); border: 2px solid var(--primary); }
+
+    .svg-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: radial-gradient(#e2e8f0 1px, transparent 1px) 0 0 / 18px 18px #fcfdff;
+      overflow: auto;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg {
+      display: block;
+    }
+
+    .step-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      font-size: 13px;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    th {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-green {
+      background: var(--green-soft);
+      color: var(--green-text);
+    }
+
+    .badge-gray {
+      background: var(--surface-muted);
+      color: var(--text-muted);
+    }
+
+    .inline-reward {
+      width: 78px !important;
+      padding: 4px 6px !important;
+      font-size: 12px !important;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-tag">Case Study No. 77 &bull; CO2 Tree DP</span>
+      <h1>Employee Reward Selection</h1>
+    </div>
+    <div class="presets">
+      <span class="presets-label">Presets:</span>
+      <button onclick="loadPreset('normal')">Normal Tree (N=7)</button>
+      <button onclick="loadPreset('chain')">Chain / Skewed (N=4)</button>
+      <button onclick="loadPreset('single')">Single Node (N=1)</button>
+      <button onclick="loadPreset('zero')">Zero Rewards (N=3)</button>
+      <button class="danger-outline" onclick="loadPreset('empty')">Clear</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="panel">
+        <h2 class="panel-title">Add Employee Node</h2>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="parentSelect">Manager (Parent)</label>
+            <select id="parentSelect"></select>
+          </div>
+          <div class="form-group">
+            <label for="rewardInput">Reward (&ge; 0)</label>
+            <input type="number" id="rewardInput" min="0" value="10" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="nameInput">Role / Name (Optional)</label>
+          <input type="text" id="nameInput" placeholder="e.g., Senior Engineer" />
+        </div>
+        <div class="btn-row">
+          <button class="primary" style="flex:1;" onclick="addEmployee()">+ Add Employee</button>
+        </div>
+        <div id="formError" class="error-msg"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Step-by-Step Dry Run</h2>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+          Step through bottom-up <code>computeDP</code> and top-down <code>recoverSelection</code>.
+        </p>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button onclick="resetSteps()">Reset</button>
+          <button id="prevBtn" onclick="prevStep()">&larr; Prev</button>
+          <button id="nextBtn" class="primary" onclick="nextStep()">Next &rarr;</button>
+        </div>
+        <div class="btn-row">
+          <button id="autoBtn" onclick="toggleAutoPlay()" style="flex:1;">&#9654; Auto Play</button>
+          <button class="success" onclick="showFinalResult()" style="flex:1;">Show Final</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">CLI Input Import</h2>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+          Paste standard <code>EmployeeRewardSelection.java</code> input:
+        </p>
+        <textarea id="cliInput" rows="6" placeholder="7
+10 5 8 12 7 6 9
+0 1
+0 2
+..."></textarea>
+        <div class="btn-row" style="margin-top:8px;">
+          <button onclick="importCLI()" style="flex:1;">Load from CLI Input</button>
+        </div>
+        <div id="cliError" class="error-msg"></div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-col">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Maximum Reward</div>
+          <div class="kpi-value green" id="kpiReward">0</div>
+          <div class="kpi-sub" id="kpiRule">No manager &amp; direct report together</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Valid Selection (IDs)</div>
+          <div class="kpi-value" id="kpiSelection" style="font-size:18px; padding-top:4px;">[]</div>
+          <div class="kpi-sub" id="kpiCount">0 employees selected</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Hierarchy Size</div>
+          <div class="kpi-value" id="kpiNodes">0</div>
+          <div class="kpi-sub">Complexity: O(N) time &bull; O(N) space</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="canvas-header">
+          <h2 class="panel-title" style="margin:0;">Hierarchy &amp; Tree DP State Visualizer</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="dot dot-selected"></span> Selected</span>
+            <span class="legend-item"><span class="dot dot-excluded"></span> Excluded</span>
+            <span class="legend-item"><span class="dot dot-active"></span> Active Step</span>
+          </div>
+        </div>
+
+        <div class="svg-wrap" id="svgWrap">
+          <svg id="treeSvg" width="760" height="360"></svg>
+        </div>
+
+        <div class="step-banner" id="stepBanner">
+          <span id="stepText">Ready. Click <strong>Next &rarr;</strong> to step through the Tree DP algorithm, or <strong>Show Final</strong>.</span>
+          <span id="stepCounter" style="font-weight:700; white-space:nowrap;">Step 0 / 0</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">DP State Table (Edit rewards inline)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Role / Name</th>
+                <th>Manager</th>
+                <th>Reward</th>
+                <th>Exclude (dp[u][0])</th>
+                <th>Include (dp[u][1])</th>
+                <th>Decision</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dpTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Application State
+    let nodes = []; // { id, parent, reward, name }
+    let steps = [];
+    let currentStepIdx = -1; // -1 means final state shown
+    let autoTimer = null;
+
+    const PRESETS = {
+      normal: [
+        { id: 0, parent: null, reward: 10, name: "CEO" },
+        { id: 1, parent: 0, reward: 5, name: "VP Eng" },
+        { id: 2, parent: 0, reward: 8, name: "VP Sales" },
+        { id: 3, parent: 1, reward: 12, name: "Lead Dev" },
+        { id: 4, parent: 1, reward: 7, name: "QA Lead" },
+        { id: 5, parent: 2, reward: 6, name: "Account Exec" },
+        { id: 6, parent: 2, reward: 9, name: "Sales Ops" }
+      ],
+      chain: [
+        { id: 0, parent: null, reward: 10, name: "Director" },
+        { id: 1, parent: 0, reward: 20, name: "Manager" },
+        { id: 2, parent: 1, reward: 15, name: "Team Lead" },
+        { id: 3, parent: 2, reward: 10, name: "Associate" }
+      ],
+      single: [
+        { id: 0, parent: null, reward: 50, name: "Founder" }
+      ],
+      zero: [
+        { id: 0, parent: null, reward: 0, name: "Manager" },
+        { id: 1, parent: 0, reward: 0, name: "Report A" },
+        { id: 2, parent: 0, reward: 0, name: "Report B" }
+      ],
+      empty: []
+    };
+
+    function loadPreset(key) {
+      stopAutoPlay();
+      nodes = PRESETS[key].map(n => ({ ...n }));
+      currentStepIdx = -1;
+      recomputeAll();
+    }
+
+    function buildAdjacency() {
+      const children = new Map();
+      let root = null;
+      for (const n of nodes) children.set(n.id, []);
+      for (const n of nodes) {
+        if (n.parent === null) root = n.id;
+        else if (children.has(n.parent)) children.get(n.parent).push(n.id);
+      }
+      return { children, root };
+    }
+
+    function recomputeAll() {
+      const { children, root } = buildAdjacency();
+      steps = [];
+      const dpMap = new Map();
+      const selectedSet = new Set();
+
+      if (nodes.length > 0 && root !== null) {
+        const nodeById = new Map(nodes.map(n => [n.id, n]));
+
+        // Phase 1: Bottom-Up DP with step recording
+        function computeDP(u) {
+          const ch = children.get(u) || [];
+          for (const v of ch) computeDP(v);
+
+          let excl = 0;
+          let incl = nodeById.get(u).reward;
+          for (const v of ch) {
+            const vDp = dpMap.get(v);
+            excl += Math.max(vDp.excl, vDp.incl);
+            incl += vDp.excl;
+          }
+          dpMap.set(u, { excl, incl });
+
+          const snapDp = new Map();
+          for (const [k, val] of dpMap.entries()) snapDp.set(k, { ...val });
+
+          steps.push({
+            phase: "DP",
+            activeNode: u,
+            dp: snapDp,
+            selected: new Set(),
+            message: ch.length === 0
+              ? `Leaf Employee ${u} (w=${nodeById.get(u).reward}): Exclude = 0, Include = ${incl}`
+              : `Employee ${u} (w=${nodeById.get(u).reward}) combines children [${ch.join(", ")}]: Exclude = ${excl}, Include = ${incl}`
+          });
+        }
+
+        computeDP(root);
+
+        // Phase 2: Top-Down Recovery with step recording
+        const finalDpSnap = new Map();
+        for (const [k, val] of dpMap.entries()) finalDpSnap.set(k, { ...val });
+
+        function recover(u, canInclude) {
+          const uDp = dpMap.get(u);
+          const includeU = canInclude && (uDp.incl > uDp.excl);
+          if (includeU) {
+            selectedSet.add(u);
+          }
+          steps.push({
+            phase: "Recover",
+            activeNode: u,
+            dp: finalDpSnap,
+            selected: new Set(selectedSet),
+            message: includeU
+              ? `Recover Employee ${u}: canInclude=true & Include (${uDp.incl}) > Exclude (${uDp.excl}) → SELECT ${u}`
+              : `Recover Employee ${u}: ${canInclude ? `Include (${uDp.incl}) ≤ Exclude (${uDp.excl})` : "Parent selected (canInclude=false)"} → EXCLUDE ${u}`
+          });
+
+          const ch = children.get(u) || [];
+          for (const v of ch) recover(v, !includeU);
+        }
+
+        recover(root, true);
+      }
+
+      if (currentStepIdx >= steps.length) {
+        currentStepIdx = -1;
+      }
+
+      updateParentSelect();
+      syncCLIInput();
+      render();
+    }
+
+    function render() {
+      const { children, root } = buildAdjacency();
+      const totalSteps = steps.length;
+
+      // Determine active snapshot
+      let displayDp = new Map();
+      let displaySelected = new Set();
+      let activeNode = null;
+      let stepMsg = "Add employees or choose a preset to run Tree DP.";
+
+      if (totalSteps > 0) {
+        const snap = currentStepIdx === -1 ? steps[totalSteps - 1] : steps[currentStepIdx];
+        displayDp = snap.dp;
+        displaySelected = snap.selected;
+        activeNode = currentStepIdx === -1 ? null : snap.activeNode;
+        stepMsg = currentStepIdx === -1
+          ? `Completed! Optimal reward = ${root !== null && displayDp.has(root) ? Math.max(displayDp.get(root).excl, displayDp.get(root).incl) : 0}, Selected = [${[...displaySelected].sort((a,b)=>a-b).join(", ")}].`
+          : snap.message;
+      }
+
+      // KPIs
+      const finalDp = totalSteps > 0 ? steps[totalSteps - 1].dp : new Map();
+      const finalSelected = totalSteps > 0 ? [...steps[totalSteps - 1].selected].sort((a, b) => a - b) : [];
+      const maxReward = (root !== null && finalDp.has(root))
+        ? Math.max(finalDp.get(root).excl, finalDp.get(root).incl)
+        : 0;
+
+      document.getElementById("kpiReward").textContent = currentStepIdx === -1
+        ? maxReward
+        : (root !== null && displayDp.has(root) ? Math.max(displayDp.get(root).excl, displayDp.get(root).incl) : "...");
+      document.getElementById("kpiSelection").textContent = `[${(currentStepIdx === -1 ? finalSelected : [...displaySelected].sort((a,b)=>a-b)).join(", ")}]`;
+      const selCount = currentStepIdx === -1 ? finalSelected.length : displaySelected.size;
+      document.getElementById("kpiCount").textContent = `${selCount} employee${selCount === 1 ? "" : "s"} selected`;
+      document.getElementById("kpiNodes").textContent = nodes.length;
+
+      document.getElementById("stepText").textContent = stepMsg;
+      document.getElementById("stepCounter").textContent = currentStepIdx === -1
+        ? `Step ${totalSteps} / ${totalSteps}`
+        : `Step ${currentStepIdx + 1} / ${totalSteps}`;
+
+      document.getElementById("prevBtn").disabled = totalSteps === 0 || currentStepIdx === 0;
+      document.getElementById("nextBtn").disabled = totalSteps === 0 || currentStepIdx === totalSteps - 1 || currentStepIdx === -1;
+
+      renderSVG(children, root, displayDp, displaySelected, activeNode);
+      renderTable(displayDp, currentStepIdx === -1 ? new Set(finalSelected) : displaySelected);
+    }
+
+    function renderSVG(children, root, dpMap, selectedSet, activeNode) {
+      const svg = document.getElementById("treeSvg");
+      svg.innerHTML = "";
+
+      if (nodes.length === 0 || root === null) {
+        svg.setAttribute("width", 600);
+        svg.setAttribute("height", 260);
+        svg.innerHTML = `<text x="300" y="130" text-anchor="middle" fill="#64748b" font-size="14">No employees in hierarchy. Add a root employee or select a preset.</text>`;
+        return;
+      }
+
+      // Compute tidy tree X/Y positions
+      const nodeW = 148;
+      const nodeH = 62;
+      const hGap = 24;
+      const vGap = 48;
+      const pos = new Map();
+      let leafCursor = 0;
+
+      function assignLayout(u, depth) {
+        const ch = children.get(u) || [];
+        if (ch.length === 0) {
+          const x = leafCursor * (nodeW + hGap) + 30;
+          leafCursor++;
+          pos.set(u, { x, y: depth * (nodeH + vGap) + 24 });
+        } else {
+          for (const v of ch) assignLayout(v, depth + 1);
+          const firstX = pos.get(ch[0]).x;
+          const lastX = pos.get(ch[ch.length - 1]).x;
+          pos.set(u, { x: (firstX + lastX) / 2, y: depth * (nodeH + vGap) + 24 });
+        }
+      }
+
+      assignLayout(root, 0);
+
+      let maxX = 0, maxY = 0;
+      for (const p of pos.values()) {
+        maxX = Math.max(maxX, p.x + nodeW + 30);
+        maxY = Math.max(maxY, p.y + nodeH + 30);
+      }
+
+      svg.setAttribute("width", Math.max(680, maxX));
+      svg.setAttribute("height", Math.max(320, maxY));
+
+      const nodeById = new Map(nodes.map(n => [n.id, n]));
+
+      // Draw edges
+      for (const n of nodes) {
+        if (n.parent !== null && pos.has(n.parent) && pos.has(n.id)) {
+          const p1 = pos.get(n.parent);
+          const p2 = pos.get(n.id);
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", p1.x + nodeW / 2);
+          line.setAttribute("y1", p1.y + nodeH);
+          line.setAttribute("x2", p2.x + nodeW / 2);
+          line.setAttribute("y2", p2.y);
+          line.setAttribute("stroke", "#94a3b8");
+          line.setAttribute("stroke-width", "2");
+          svg.appendChild(line);
+        }
+      }
+
+      // Draw nodes
+      for (const n of nodes) {
+        const p = pos.get(n.id);
+        const isSelected = selectedSet.has(n.id);
+        const isActive = activeNode === n.id;
+        const dp = dpMap.get(n.id);
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", p.x);
+        rect.setAttribute("y", p.y);
+        rect.setAttribute("width", nodeW);
+        rect.setAttribute("height", nodeH);
+        rect.setAttribute("rx", "9");
+        rect.setAttribute("fill", isSelected ? "#dcfce7" : (isActive ? "#eff6ff" : "#ffffff"));
+        rect.setAttribute("stroke", isActive ? "#2563eb" : (isSelected ? "#16a34a" : "#cbd5e1"));
+        rect.setAttribute("stroke-width", isActive || isSelected ? "2.4" : "1.6");
+        g.appendChild(rect);
+
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        title.setAttribute("x", p.x + nodeW / 2);
+        title.setAttribute("y", p.y + 20);
+        title.setAttribute("text-anchor", "middle");
+        title.setAttribute("font-size", "12");
+        title.setAttribute("font-weight", "700");
+        title.setAttribute("fill", isSelected ? "#14532d" : "#0f172a");
+        const label = n.name ? `Emp ${n.id} (${n.name.slice(0, 10)})` : `Emp ${n.id}`;
+        title.textContent = label;
+        g.appendChild(title);
+
+        const rewardTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        rewardTxt.setAttribute("x", p.x + nodeW / 2);
+        rewardTxt.setAttribute("y", p.y + 36);
+        rewardTxt.setAttribute("text-anchor", "middle");
+        rewardTxt.setAttribute("font-size", "11");
+        rewardTxt.setAttribute("fill", "#475569");
+        rewardTxt.textContent = `Reward: ${n.reward}${isSelected ? "  ★" : ""}`;
+        g.appendChild(rewardTxt);
+
+        const dpTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        dpTxt.setAttribute("x", p.x + nodeW / 2);
+        dpTxt.setAttribute("y", p.y + 52);
+        dpTxt.setAttribute("text-anchor", "middle");
+        dpTxt.setAttribute("font-size", "10.5");
+        dpTxt.setAttribute("font-weight", "600");
+        dpTxt.setAttribute("fill", isSelected ? "#166534" : "#334155");
+        dpTxt.textContent = dp ? `Excl: ${dp.excl} | Incl: ${dp.incl}` : "Excl: — | Incl: —";
+        g.appendChild(dpTxt);
+
+        svg.appendChild(g);
+      }
+    }
+
+    function renderTable(dpMap, selectedSet) {
+      const tbody = document.getElementById("dpTableBody");
+      tbody.innerHTML = "";
+      for (const n of nodes) {
+        const dp = dpMap.get(n.id);
+        const isSel = selectedSet.has(n.id);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${n.id}</strong></td>
+          <td>${n.name ? escapeHtml(n.name) : "—"}</td>
+          <td>${n.parent === null ? "<em>Root</em>" : n.parent}</td>
+          <td><input class="inline-reward" type="number" min="0" value="${n.reward}" onchange="updateReward(${n.id}, this.value)" /></td>
+          <td>${dp ? dp.excl : "—"}</td>
+          <td>${dp ? dp.incl : "—"}</td>
+          <td>${isSel ? '<span class="badge badge-green">Selected</span>' : '<span class="badge badge-gray">Excluded</span>'}</td>
+          <td>${n.parent === null && nodes.length > 1
+            ? '<span style="font-size:11px;color:#94a3b8;">Root</span>'
+            : `<button class="danger-outline" style="padding:3px 8px;font-size:11px;" onclick="deleteNode(${n.id})">Remove</button>`}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function updateParentSelect() {
+      const sel = document.getElementById("parentSelect");
+      sel.innerHTML = "";
+      if (nodes.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "ROOT";
+        opt.textContent = "None (Create Root / CEO)";
+        sel.appendChild(opt);
+      } else {
+        for (const n of nodes) {
+          const opt = document.createElement("option");
+          opt.value = n.id;
+          opt.textContent = `Emp ${n.id}${n.name ? " (" + n.name + ")" : ""}`;
+          sel.appendChild(opt);
+        }
+      }
+    }
+
+    function addEmployee() {
+      const err = document.getElementById("formError");
+      err.textContent = "";
+      const rewardVal = Number(document.getElementById("rewardInput").value);
+      if (!Number.isFinite(rewardVal) || rewardVal < 0) {
+        err.textContent = "Reward must be a nonnegative number.";
+        return;
+      }
+      const parentRaw = document.getElementById("parentSelect").value;
+      const parent = parentRaw === "ROOT" || nodes.length === 0 ? null : Number(parentRaw);
+      const nextId = nodes.length === 0 ? 0 : Math.max(...nodes.map(n => n.id)) + 1;
+      const name = document.getElementById("nameInput").value.trim();
+
+      nodes.push({ id: nextId, parent, reward: Math.floor(rewardVal), name });
+      document.getElementById("nameInput").value = "";
+      currentStepIdx = -1;
+      recomputeAll();
+    }
+
+    function updateReward(id, val) {
+      const num = Number(val);
+      if (!Number.isFinite(num) || num < 0) return;
+      const node = nodes.find(n => n.id === id);
+      if (node) {
+        node.reward = Math.floor(num);
+        currentStepIdx = -1;
+        recomputeAll();
+      }
+    }
+
+    function deleteNode(id) {
+      // Remove node and its subtree, then re-index 0..N-1
+      const toRemove = new Set([id]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const n of nodes) {
+          if (n.parent !== null && toRemove.has(n.parent) && !toRemove.has(n.id)) {
+            toRemove.add(n.id);
+            changed = true;
+          }
+        }
+      }
+      const remaining = nodes.filter(n => !toRemove.has(n.id));
+      const idMap = new Map();
+      remaining.forEach((n, idx) => idMap.set(n.id, idx));
+      nodes = remaining.map((n, idx) => ({
+        id: idx,
+        parent: n.parent === null ? null : idMap.get(n.parent),
+        reward: n.reward,
+        name: n.name
+      }));
+      currentStepIdx = -1;
+      recomputeAll();
+    }
+
+    function syncCLIInput() {
+      const lines = [String(nodes.length)];
+      if (nodes.length > 0) {
+        lines.push(nodes.map(n => n.reward).join(" "));
+        for (const n of nodes) {
+          if (n.parent !== null) lines.push(`${n.parent} ${n.id}`);
+        }
+      }
+      document.getElementById("cliInput").value = lines.join("\n");
+    }
+
+    function importCLI() {
+      const err = document.getElementById("cliError");
+      err.textContent = "";
+      const tokens = document.getElementById("cliInput").value.trim().split(/\s+/).filter(Boolean).map(Number);
+      if (tokens.length === 0 || tokens.some(Number.isNaN)) {
+        err.textContent = "Invalid numeric input.";
+        return;
+      }
+      const n = tokens[0];
+      if (n < 0 || !Number.isInteger(n)) {
+        err.textContent = "N must be a nonnegative integer.";
+        return;
+      }
+      if (n === 0) {
+        loadPreset("empty");
+        return;
+      }
+      const expectedLen = 1 + n + 2 * (n - 1);
+      if (tokens.length < expectedLen) {
+        err.textContent = `Expected ${expectedLen} numbers for N=${n}, got ${tokens.length}.`;
+        return;
+      }
+      const rewards = tokens.slice(1, 1 + n);
+      if (rewards.some(r => r < 0)) {
+        err.textContent = "Rewards must be nonnegative.";
+        return;
+      }
+      const newNodes = rewards.map((r, i) => ({ id: i, parent: null, reward: r, name: "" }));
+      for (let i = 0; i < n - 1; i++) {
+        const mgr = tokens[1 + n + 2 * i];
+        const rep = tokens[1 + n + 2 * i + 1];
+        if (mgr < 0 || mgr >= n || rep < 0 || rep >= n || mgr === rep) {
+          err.textContent = `Invalid edge (${mgr}, ${rep}).`;
+          return;
+        }
+        if (newNodes[rep].parent !== null) {
+          err.textContent = `Employee ${rep} has multiple managers.`;
+          return;
+        }
+        newNodes[rep].parent = mgr;
+      }
+      const roots = newNodes.filter(x => x.parent === null);
+      if (roots.length !== 1) {
+        err.textContent = `Tree must have exactly 1 root (found ${roots.length}).`;
+        return;
+      }
+      stopAutoPlay();
+      nodes = newNodes;
+      currentStepIdx = -1;
+      recomputeAll();
+    }
+
+    // Step-by-Step Controls
+    function resetSteps() {
+      stopAutoPlay();
+      if (steps.length > 0) {
+        currentStepIdx = 0;
+        render();
+      }
+    }
+
+    function prevStep() {
+      stopAutoPlay();
+      if (currentStepIdx > 0) {
+        currentStepIdx--;
+        render();
+      }
+    }
+
+    function nextStep() {
+      if (steps.length === 0) return;
+      if (currentStepIdx === -1) {
+        currentStepIdx = 0;
+      } else if (currentStepIdx < steps.length - 1) {
+        currentStepIdx++;
+      } else {
+        stopAutoPlay();
+      }
+      render();
+    }
+
+    function showFinalResult() {
+      stopAutoPlay();
+      currentStepIdx = -1;
+      render();
+    }
+
+    function toggleAutoPlay() {
+      if (autoTimer) {
+        stopAutoPlay();
+        return;
+      }
+      if (steps.length === 0) return;
+      if (currentStepIdx === -1 || currentStepIdx >= steps.length - 1) {
+        currentStepIdx = 0;
+        render();
+      }
+      document.getElementById("autoBtn").textContent = "⏸ Pause";
+      autoTimer = setInterval(() => {
+        if (currentStepIdx < steps.length - 1) {
+          currentStepIdx++;
+          render();
+        } else {
+          stopAutoPlay();
+        }
+      }, 850);
+    }
+
+    function stopAutoPlay() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      document.getElementById("autoBtn").textContent = "▶ Auto Play";
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // Initialize with Normal Tree preset
+    loadPreset("normal");
+  </script>
+</body>
+</html>
